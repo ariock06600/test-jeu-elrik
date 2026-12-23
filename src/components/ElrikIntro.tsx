@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronRight, Gamepad2 } from 'lucide-react';
 import { audioEngine } from '../game/audio';
 
-export const ELRIK_ART_URL = `${import.meta.env.BASE_URL}assets/aistudio/elrik_d72e7b64.jpg`;
+export const ELRIK_ART_URL = './assets/aistudio/elrik_d72e7b64.jpg';
 
 interface ElrikIntroProps {
   skipTick?: number;

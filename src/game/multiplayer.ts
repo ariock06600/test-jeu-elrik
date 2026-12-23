@@ -185,7 +185,15 @@ class MultiplayerClient {
 
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
     const wsUrl = `${protocol}//${window.location.host}/ws`;
-    const ws = new WebSocket(wsUrl);
+    let ws: WebSocket;
+    try {
+      ws = new WebSocket(wsUrl);
+    } catch {
+      this.connectionStatus = 'disconnected';
+      this.error = 'Serveur multijoueur indisponible sur cet hébergement statique.';
+      this.emit();
+      return;
+    }
     this.ws = ws;
 
     ws.onopen = () => {
