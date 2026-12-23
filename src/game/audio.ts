@@ -68,21 +68,32 @@ class AudioEngine {
     return this.muted;
   }
 
+  private unlocked = false;
+
   private ensureContext(): AudioContext | null {
-    if (this.muted) return null;
+    if (this.muted || !this.unlocked) return null;
     if (!this.ctx) {
       const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       if (!AudioCtx) return null;
       this.ctx = new AudioCtx();
     }
     if (this.ctx.state === 'suspended') {
-      void this.ctx.resume();
+      void this.ctx.resume().catch(() => {});
     }
-    return this.ctx;
+    return this.ctx.state === 'running' ? this.ctx : null;
   }
 
   public unlock(): void {
-    this.ensureContext();
+    this.unlocked = true;
+    if (this.muted) return;
+    if (!this.ctx) {
+      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      if (!AudioCtx) return;
+      this.ctx = new AudioCtx();
+    }
+    if (this.ctx.state === 'suspended') {
+      void this.ctx.resume().catch(() => {});
+    }
   }
 
   private tone(

@@ -330,10 +330,15 @@ export function MultiplayerModal({
                   <button
                     type="button"
                     onClick={handleCreate}
-                    className="w-full min-h-[46px] inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-bold transition-colors comic-shadow whitespace-nowrap cursor-pointer"
+                    disabled={snapshot.connectionStatus === 'connecting'}
+                    className="w-full min-h-[46px] inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-rose-600 hover:bg-rose-500 disabled:bg-rose-900/70 disabled:text-rose-200 text-white text-sm font-bold transition-colors comic-shadow whitespace-nowrap cursor-pointer disabled:cursor-wait"
                   >
                     <Sparkles className="w-4 h-4" />
-                    <span>Créer un salon et générer le code</span>
+                    <span>
+                      {snapshot.connectionStatus === 'connecting'
+                        ? 'Création du salon...'
+                        : 'Créer un salon et générer le code'}
+                    </span>
                   </button>
                 </div>
 
@@ -378,11 +383,17 @@ export function MultiplayerModal({
                   <button
                     type="button"
                     onClick={handleJoin}
-                    disabled={joinCode.trim().length < 4}
+                    disabled={
+                      joinCode.trim().length < 4 || snapshot.connectionStatus === 'connecting'
+                    }
                     className="w-full min-h-[46px] inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-sky-500 hover:bg-sky-400 disabled:bg-slate-800 disabled:text-slate-500 text-slate-950 text-sm font-bold transition-colors whitespace-nowrap cursor-pointer disabled:cursor-not-allowed"
                   >
                     <Users className="w-4 h-4" />
-                    <span>Rejoindre la session</span>
+                    <span>
+                      {snapshot.connectionStatus === 'connecting'
+                        ? 'Connexion au salon...'
+                        : 'Rejoindre la session'}
+                    </span>
                   </button>
                 </div>
               </div>
