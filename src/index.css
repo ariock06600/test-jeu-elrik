@@ -1,0 +1,183 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Barlow Condensed", "Impact", sans-serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background-color: #070b12;
+    font-family: var(--font-sans);
+  }
+}
+
+.comic-shadow {
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+}
+
+.comic-text-shadow {
+  text-shadow: 0 3px 0 rgba(7, 11, 18, 0.85), 0 8px 24px rgba(0, 0, 0, 0.55);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.halftone-overlay {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+  background-size: 6px 6px;
+}
+
+@keyframes elrik-rays-spin {
+  from {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+
+@keyframes elrik-medallion-in {
+  0% {
+    opacity: 0;
+    transform: translateY(34px) scale(0.55) rotate(-7deg);
+  }
+  58% {
+    opacity: 1;
+    transform: translateY(-8px) scale(1.06) rotate(2deg);
+  }
+  80% {
+    transform: translateY(3px) scale(0.98) rotate(-0.8deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1) rotate(0deg);
+  }
+}
+
+@keyframes elrik-float {
+  0%,
+  100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-9px) rotate(1.1deg);
+  }
+}
+
+@keyframes elrik-halo-wave {
+  0% {
+    opacity: 0.65;
+    transform: scale(0.92);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.42);
+  }
+}
+
+@keyframes elrik-text-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(18px) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes elrik-divider-grow {
+  0% {
+    opacity: 0;
+    transform: scaleX(0);
+  }
+  100% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+
+@keyframes elrik-spark-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(24px) scale(0.5);
+  }
+  25% {
+    opacity: 0.85;
+  }
+  80% {
+    opacity: 0.4;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-110px) scale(1.1);
+  }
+}
+
+@keyframes elrik-progress-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.animate-elrik-rays {
+  animation: elrik-rays-spin 28s linear infinite;
+}
+
+.animate-elrik-medallion-in {
+  animation: elrik-medallion-in 0.85s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-elrik-float {
+  animation: elrik-float 3.2s ease-in-out 0.85s infinite;
+}
+
+.animate-elrik-halo {
+  animation: elrik-halo-wave 2.1s cubic-bezier(0.16, 1, 0.3, 1) 0.45s infinite;
+}
+
+.animate-elrik-rise-1 {
+  animation: elrik-text-rise 0.65s cubic-bezier(0.16, 1, 0.3, 1) 0.42s both;
+}
+
+.animate-elrik-rise-2 {
+  animation: elrik-text-rise 0.72s cubic-bezier(0.16, 1, 0.3, 1) 0.68s both;
+}
+
+.animate-elrik-divider {
+  animation: elrik-divider-grow 0.65s cubic-bezier(0.16, 1, 0.3, 1) 0.92s both;
+}
+
+.animate-elrik-rise-3 {
+  animation: elrik-text-rise 0.65s cubic-bezier(0.16, 1, 0.3, 1) 1.08s both;
+}
+
+.animate-elrik-spark {
+  animation: elrik-spark-rise var(--spark-dur, 4s) ease-out var(--spark-delay, 0s) infinite;
+}
+
+.animate-elrik-progress {
+  animation: elrik-progress-fill 5.4s linear both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
