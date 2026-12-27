@@ -665,9 +665,11 @@ export class GameEngine {
   private snapCamera(): void {
     const { w, h } = this.getViewSize();
     const tx = this.player.x - w * 0.36;
-    const ty = this.player.y - h * 0.56;
+    const ty = this.player.y - h * 0.54;
+    const minCamY = this.level.minY ?? -140;
+    const maxCamY = Math.max(minCamY, this.level.height - h);
     this.camX = Math.max(0, Math.min(Math.max(0, this.level.width - w), tx));
-    this.camY = Math.max(-140, Math.min(Math.max(-60, this.level.height - h), ty));
+    this.camY = Math.max(minCamY, Math.min(maxCamY, ty));
   }
 
   private tick(dt: number): void {
@@ -1400,12 +1402,15 @@ export class GameEngine {
       }
     }
 
-    // Move & collide X
+    // Move & collide X (only solid blocks/walls with h > 36 block horizontally and allow wall-jumping;
+    // thin aerial ledges/balconies with h <= 36 are pass-through so vertical climbs stay fluid!)
     p.x += p.vx * dt;
     p.x = Math.max(0, Math.min(this.level.width - p.w, p.x));
     p.onWall = 0;
     for (const pl of this.level.platforms) {
       if (pl.broken) continue;
+      const isOneWayLedge = pl.h <= 36;
+      if (isOneWayLedge) continue;
       if (aabbOverlap(p.x, p.y + 4, p.w, p.h - 8, pl.x, pl.y, pl.w, pl.h)) {
         if (p.vx > 0) {
           p.x = pl.x - p.w;
@@ -1426,8 +1431,9 @@ export class GameEngine {
     let standingPlatform: Platform | null = null;
     for (const pl of this.level.platforms) {
       if (pl.broken) continue;
+      const isOneWayLedge = pl.h <= 36;
       if (aabbOverlap(p.x + 2, p.y, p.w - 4, p.h, pl.x, pl.y, pl.w, pl.h)) {
-        if (p.vy >= 0 && p.y + p.h - p.vy * dt <= pl.y + 18) {
+        if (p.vy >= 0 && p.y + p.h - p.vy * dt <= pl.y + 20) {
           p.y = pl.y - p.h;
           if (!wasGrounded && p.vy > 220) {
             p.squashX = 1.22;
@@ -1440,7 +1446,7 @@ export class GameEngine {
           if (pl.kind === 'crumble' && !pl.crumbleTimer) {
             pl.crumbleTimer = 0.65;
           }
-        } else if (p.vy < 0 && pl.kind !== 'moving') {
+        } else if (p.vy < 0 && !isOneWayLedge && pl.kind !== 'moving') {
           p.y = pl.y + pl.h;
           p.vy = 0;
         }
@@ -3031,13 +3037,16 @@ export class GameEngine {
   private updateCamera(dt: number): void {
     const { w, h } = this.getViewSize();
     const lookAhead = this.player.facing * 95 + this.player.vx * 0.14;
+    const lookVert = Math.max(-70, Math.min(80, this.player.vy * 0.08));
     const tx = this.player.x + lookAhead - w * 0.42;
-    const ty = this.player.y - h * 0.56;
+    const ty = this.player.y + lookVert - h * 0.54;
+    const minCamY = this.level.minY ?? -140;
+    const maxCamY = Math.max(minCamY, this.level.height - h);
     const clampedX = Math.max(0, Math.min(Math.max(0, this.level.width - w), tx));
-    const clampedY = Math.max(-140, Math.min(Math.max(-60, this.level.height - h), ty));
+    const clampedY = Math.max(minCamY, Math.min(maxCamY, ty));
 
     this.camX += (clampedX - this.camX) * Math.min(1, dt * 7.5);
-    this.camY += (clampedY - this.camY) * Math.min(1, dt * 5.8);
+    this.camY += (clampedY - this.camY) * Math.min(1, dt * 7.2);
   }
 
   private checkExit(): void {

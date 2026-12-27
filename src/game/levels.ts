@@ -1378,23 +1378,26 @@ function makeEnemy(
   };
 }
 
-function buildBossLevel(meta: LevelMeta): LevelDef {
+function getWorldAndBiome(levelId: number): {
+  world: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
+  biome: BiomeId;
+} {
   const world: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 =
-    meta.id <= 10
+    levelId <= 10
       ? 1
-      : meta.id <= 20
+      : levelId <= 20
       ? 2
-      : meta.id <= 30
+      : levelId <= 30
       ? 3
-      : meta.id <= 40
+      : levelId <= 40
       ? 4
-      : meta.id <= 50
+      : levelId <= 50
       ? 5
-      : meta.id <= 60
+      : levelId <= 60
       ? 6
-      : meta.id <= 70
+      : levelId <= 70
       ? 7
-      : meta.id <= 80
+      : levelId <= 80
       ? 8
       : 9;
   const biome: BiomeId =
@@ -1415,239 +1418,260 @@ function buildBossLevel(meta: LevelMeta): LevelDef {
       : world === 8
       ? 'cloud'
       : 'forest';
-  const floorY = 620;
-  const arenaW = 1280;
+  return { world, biome };
+}
 
-  const solidKind: PlatformKind =
-    biome === 'city'
-      ? 'roof'
-      : biome === 'jungle'
-      ? 'ruin'
-      : biome === 'snow'
-      ? 'snowroof'
-      : biome === 'desert'
-      ? 'sandstone'
-      : biome === 'jurassic'
-      ? 'fossil'
-      : biome === 'aquatic'
-      ? 'coral'
-      : biome === 'volcano'
-      ? 'obsidian'
-      : biome === 'cloud'
-      ? 'cloud'
-      : 'mossy_wood';
-  const ledgeKind: PlatformKind =
-    biome === 'city'
-      ? 'steel'
-      : biome === 'jungle'
-      ? 'moss'
-      : biome === 'snow'
-      ? 'ice'
-      : biome === 'desert'
-      ? 'dune'
-      : biome === 'jurassic'
-      ? 'fern'
-      : biome === 'aquatic'
-      ? 'kelp'
-      : biome === 'volcano'
-      ? 'basalt'
-      : biome === 'cloud'
-      ? 'marble'
-      : 'mushroom_cap';
+function getBiomePalette(biome: BiomeId): {
+  solidKind: PlatformKind;
+  ledgeKind: PlatformKind;
+  anchorKind: SwingAnchor['kind'];
+  anchorKindAlt: SwingAnchor['kind'];
+  hazardKind: (rand: () => number) => Hazard['kind'];
+  decors: Platform['decor'][];
+  accentDecor: Platform['decor'];
+  checkpointDecor: Platform['decor'];
+} {
+  if (biome === 'city') {
+    return {
+      solidKind: 'roof',
+      ledgeKind: 'steel',
+      anchorKind: 'beam',
+      anchorKindAlt: 'lamp',
+      hazardKind: () => 'electric',
+      decors: ['watertower', 'antenna', 'billboard', 'crane', 'none'],
+      accentDecor: 'antenna',
+      checkpointDecor: 'billboard',
+    };
+  }
+  if (biome === 'jungle') {
+    return {
+      solidKind: 'ruin',
+      ledgeKind: 'moss',
+      anchorKind: 'vine',
+      anchorKindAlt: 'vine',
+      hazardKind: (r) => (r() < 0.5 ? 'thorns' : 'acid'),
+      decors: ['vines', 'mushrooms', 'lantern', 'none'],
+      accentDecor: 'mushrooms',
+      checkpointDecor: 'lantern',
+    };
+  }
+  if (biome === 'snow') {
+    return {
+      solidKind: 'snowroof',
+      ledgeKind: 'ice',
+      anchorKind: 'icicle',
+      anchorKindAlt: 'icicle',
+      hazardKind: () => 'icicles',
+      decors: ['pine', 'snowman', 'lampost', 'none'],
+      accentDecor: 'snowman',
+      checkpointDecor: 'lampost',
+    };
+  }
+  if (biome === 'desert') {
+    return {
+      solidKind: 'sandstone',
+      ledgeKind: 'dune',
+      anchorKind: 'banner',
+      anchorKindAlt: 'banner',
+      hazardKind: () => 'spikes',
+      decors: ['cactus', 'obelisk', 'banner', 'none'],
+      accentDecor: 'cactus',
+      checkpointDecor: 'banner',
+    };
+  }
+  if (biome === 'jurassic') {
+    return {
+      solidKind: 'fossil',
+      ledgeKind: 'fern',
+      anchorKind: 'branch',
+      anchorKindAlt: 'branch',
+      hazardKind: () => 'lava',
+      decors: ['fern', 'volcano_rock', 'dino_egg', 'none'],
+      accentDecor: 'fern',
+      checkpointDecor: 'dino_egg',
+    };
+  }
+  if (biome === 'aquatic') {
+    return {
+      solidKind: 'coral',
+      ledgeKind: 'kelp',
+      anchorKind: 'buoy',
+      anchorKindAlt: 'buoy',
+      hazardKind: () => 'jellyfish',
+      decors: ['coral', 'shell', 'seaweed', 'none'],
+      accentDecor: 'seaweed',
+      checkpointDecor: 'shell',
+    };
+  }
+  if (biome === 'volcano') {
+    return {
+      solidKind: 'obsidian',
+      ledgeKind: 'basalt',
+      anchorKind: 'chain',
+      anchorKindAlt: 'chain',
+      hazardKind: () => 'lava',
+      decors: ['obsidian_spire', 'volcano_vent', 'ember_pot', 'none'],
+      accentDecor: 'volcano_vent',
+      checkpointDecor: 'ember_pot',
+    };
+  }
+  if (biome === 'cloud') {
+    return {
+      solidKind: 'cloud',
+      ledgeKind: 'marble',
+      anchorKind: 'thunder_ring',
+      anchorKindAlt: 'thunder_ring',
+      hazardKind: () => 'lightning_arc',
+      decors: ['pillar', 'cloud_puff', 'lightning_rod', 'none'],
+      accentDecor: 'lightning_rod',
+      checkpointDecor: 'cloud_puff',
+    };
+  }
+  return {
+    solidKind: 'mossy_wood',
+    ledgeKind: 'mushroom_cap',
+    anchorKind: 'magic_vine',
+    anchorKindAlt: 'magic_vine',
+    hazardKind: () => 'bramble',
+    decors: ['glow_shroom', 'fairy_lantern', 'rune_stone', 'none'],
+    accentDecor: 'glow_shroom',
+    checkpointDecor: 'fairy_lantern',
+  };
+}
 
+function buildBossLevel(meta: LevelMeta): LevelDef {
+  const { world, biome } = getWorldAndBiome(meta.id);
+  const pal = getBiomePalette(biome);
+  const floorY = 660;
+  const arenaW = 1320;
+  const moveSpd = 0.95 + (world - 1) * 0.11;
+
+  // 3-Tier Vertical Boss Arena: Ground + Mid Balconies + High Perches + Moving Sky Bridge + Vertical Lift
   const platforms: Platform[] = [
     {
       id: 'boss-floor',
       x: 0,
       y: floorY,
       w: arenaW,
-      h: 220,
-      kind: solidKind,
+      h: 260,
+      kind: pal.solidKind,
       baseX: 0,
       baseY: floorY,
-      decor:
-        biome === 'city'
-          ? 'none'
-          : biome === 'jungle'
-          ? 'vines'
-          : biome === 'snow'
-          ? 'pine'
-          : biome === 'desert'
-          ? 'obelisk'
-          : biome === 'jurassic'
-          ? 'volcano_rock'
-          : biome === 'aquatic'
-          ? 'coral'
-          : biome === 'volcano'
-          ? 'obsidian_spire'
-          : biome === 'cloud'
-          ? 'pillar'
-          : 'rune_stone',
+      decor: pal.decors[0],
     },
     {
       id: 'boss-left-wall',
-      x: -40,
-      y: 0,
-      w: 56,
-      h: floorY + 120,
-      kind: biome === 'city' ? 'steel' : solidKind,
-      baseX: -40,
-      baseY: 0,
+      x: -44,
+      y: -260,
+      w: 60,
+      h: floorY + 420,
+      kind: biome === 'city' ? 'steel' : pal.solidKind,
+      baseX: -44,
+      baseY: -260,
       decor: 'none',
     },
     {
       id: 'boss-right-wall',
       x: arenaW - 16,
-      y: 0,
-      w: 56,
-      h: floorY + 120,
-      kind: biome === 'city' ? 'steel' : solidKind,
+      y: -260,
+      w: 60,
+      h: floorY + 420,
+      kind: biome === 'city' ? 'steel' : pal.solidKind,
       baseX: arenaW - 16,
-      baseY: 0,
+      baseY: -260,
       decor: 'none',
     },
+    // Tier 1: Mid-level flanking ledges (one-way pass-through)
     {
       id: 'boss-ledge-l',
-      x: 110,
-      y: floorY - 155,
+      x: 96,
+      y: floorY - 135,
       w: 220,
-      h: 28,
-      kind: ledgeKind,
-      baseX: 110,
-      baseY: floorY - 155,
-      decor:
-        biome === 'city'
-          ? 'antenna'
-          : biome === 'jungle'
-          ? 'mushrooms'
-          : biome === 'snow'
-          ? 'snowman'
-          : biome === 'desert'
-          ? 'cactus'
-          : biome === 'jurassic'
-          ? 'dino_egg'
-          : biome === 'aquatic'
-          ? 'shell'
-          : biome === 'volcano'
-          ? 'ember_pot'
-          : biome === 'cloud'
-          ? 'cloud_puff'
-          : 'glow_shroom',
+      h: 26,
+      kind: pal.ledgeKind,
+      baseX: 96,
+      baseY: floorY - 135,
+      decor: pal.accentDecor,
     },
     {
       id: 'boss-ledge-r',
-      x: arenaW - 330,
-      y: floorY - 155,
+      x: arenaW - 316,
+      y: floorY - 135,
       w: 220,
-      h: 28,
-      kind: ledgeKind,
-      baseX: arenaW - 330,
-      baseY: floorY - 155,
-      decor:
-        biome === 'city'
-          ? 'watertower'
-          : biome === 'jungle'
-          ? 'vines'
-          : biome === 'snow'
-          ? 'lampost'
-          : biome === 'desert'
-          ? 'banner'
-          : biome === 'jurassic'
-          ? 'fern'
-          : biome === 'aquatic'
-          ? 'seaweed'
-          : biome === 'volcano'
-          ? 'volcano_vent'
-          : biome === 'cloud'
-          ? 'lightning_rod'
-          : 'fairy_lantern',
-      },
+      h: 26,
+      kind: pal.ledgeKind,
+      baseX: arenaW - 316,
+      baseY: floorY - 135,
+      decor: pal.checkpointDecor,
+    },
+    // Tier 2: High aerial perches for vertical dodging and rain-down attacks
+    {
+      id: 'boss-high-l',
+      x: 180,
+      y: floorY - 275,
+      w: 190,
+      h: 26,
+      kind: pal.ledgeKind,
+      baseX: 180,
+      baseY: floorY - 275,
+      decor: 'none',
+    },
+    {
+      id: 'boss-high-r',
+      x: arenaW - 370,
+      y: floorY - 275,
+      w: 190,
+      h: 26,
+      kind: pal.ledgeKind,
+      baseX: arenaW - 370,
+      baseY: floorY - 275,
+      decor: 'none',
+    },
+    // Tier 2.5: Center moving horizontal sky-bridge
     {
       id: 'boss-ledge-mid',
-      x: arenaW / 2 - 115,
-      y: floorY - 265,
-      w: 230,
+      x: arenaW / 2 - 110,
+      y: floorY - 220,
+      w: 220,
       h: 26,
       kind: 'moving',
       moveAxis: 'x',
-      moveRange: 140,
-      moveSpeed:
-        biome === 'city'
-          ? 0.9
-          : biome === 'jungle'
-          ? 1.15
-          : biome === 'snow'
-          ? 1.3
-          : biome === 'desert'
-          ? 1.45
-          : biome === 'jurassic'
-          ? 1.55
-          : biome === 'aquatic'
-          ? 1.65
-          : biome === 'volcano'
-          ? 1.75
-          : biome === 'cloud'
-          ? 1.85
-          : 1.95,
+      moveRange: 135,
+      moveSpeed: moveSpd,
       movePhase: 0,
-      baseX: arenaW / 2 - 115,
-      baseY: floorY - 265,
-      decor: biome === 'city' ? 'none' : biome === 'jungle' ? 'lantern' : biome === 'forest' ? 'fairy_lantern' : 'none',
+      baseX: arenaW / 2 - 110,
+      baseY: floorY - 220,
+      decor: biome === 'jungle' ? 'lantern' : biome === 'forest' ? 'fairy_lantern' : 'none',
+    },
+    // Tier 3: Top crown platform high in the skyline
+    {
+      id: 'boss-crown',
+      x: arenaW / 2 - 95,
+      y: floorY - 395,
+      w: 190,
+      h: 24,
+      kind: pal.ledgeKind,
+      baseX: arenaW / 2 - 95,
+      baseY: floorY - 395,
+      decor: 'none',
     },
   ];
 
-  const anchorKind: SwingAnchor['kind'] =
-    biome === 'city'
-      ? 'beam'
-      : biome === 'jungle'
-      ? 'vine'
-      : biome === 'snow'
-      ? 'icicle'
-      : biome === 'desert'
-      ? 'banner'
-      : biome === 'jurassic'
-      ? 'branch'
-      : biome === 'aquatic'
-      ? 'buoy'
-      : biome === 'volcano'
-      ? 'chain'
-      : biome === 'cloud'
-      ? 'thunder_ring'
-      : 'magic_vine';
-  const anchorKindAlt: SwingAnchor['kind'] =
-    biome === 'city'
-      ? 'lamp'
-      : biome === 'jungle'
-      ? 'vine'
-      : biome === 'snow'
-      ? 'icicle'
-      : biome === 'desert'
-      ? 'banner'
-      : biome === 'jurassic'
-      ? 'branch'
-      : biome === 'aquatic'
-      ? 'buoy'
-      : biome === 'volcano'
-      ? 'chain'
-      : biome === 'cloud'
-      ? 'thunder_ring'
-      : 'magic_vine';
-
   const anchors: SwingAnchor[] = [
-    { id: 'ba-1', x: 260, y: 215, kind: anchorKind },
-    { id: 'ba-2', x: 640, y: 165, kind: anchorKindAlt },
-    { id: 'ba-3', x: 1020, y: 215, kind: anchorKind },
-    { id: 'ba-4', x: 450, y: 295, kind: anchorKindAlt },
-    { id: 'ba-5', x: 830, y: 295, kind: anchorKindAlt },
+    { id: 'ba-1', x: 250, y: floorY - 430, kind: pal.anchorKind },
+    { id: 'ba-2', x: arenaW / 2, y: floorY - 520, kind: pal.anchorKindAlt },
+    { id: 'ba-3', x: arenaW - 250, y: floorY - 430, kind: pal.anchorKind },
+    { id: 'ba-4', x: 460, y: floorY - 340, kind: pal.anchorKindAlt },
+    { id: 'ba-5', x: arenaW - 460, y: floorY - 340, kind: pal.anchorKindAlt },
   ];
 
   const pickups: Pickup[] = [
-    { id: 'bp-h1', x: 220, y: floorY - 195, kind: 'health', collected: false, bobOffset: 0 },
-    { id: 'bp-h2', x: arenaW - 220, y: floorY - 195, kind: 'health', collected: false, bobOffset: 2.1 },
-    { id: 'bp-w1', x: arenaW / 2, y: floorY - 310, kind: 'web', collected: false, bobOffset: 1.0 },
-    { id: 'bp-t1', x: 260, y: 265, kind: 'token', collected: false, bobOffset: 0.4 },
-    { id: 'bp-t2', x: 640, y: 215, kind: 'token', collected: false, bobOffset: 1.4 },
-    { id: 'bp-t3', x: 1020, y: 265, kind: 'token', collected: false, bobOffset: 2.4 },
+    { id: 'bp-h1', x: 206, y: floorY - 175, kind: 'health', collected: false, bobOffset: 0 },
+    { id: 'bp-h2', x: arenaW - 206, y: floorY - 175, kind: 'health', collected: false, bobOffset: 2.1 },
+    { id: 'bp-w1', x: arenaW / 2, y: floorY - 435, kind: 'web', collected: false, bobOffset: 1.0 },
+    { id: 'bp-t1', x: 275, y: floorY - 315, kind: 'token', collected: false, bobOffset: 0.4 },
+    { id: 'bp-t2', x: arenaW / 2, y: floorY - 265, kind: 'token', collected: false, bobOffset: 1.4 },
+    { id: 'bp-t3', x: arenaW - 275, y: floorY - 315, kind: 'token', collected: false, bobOffset: 2.4 },
   ];
 
   return {
@@ -1659,8 +1683,9 @@ function buildBossLevel(meta: LevelMeta): LevelDef {
     isBoss: true,
     bossKind: meta.bossKind,
     width: arenaW,
-    height: 820,
-    killY: 960,
+    height: 880,
+    minY: -180,
+    killY: 1020,
     spawnX: 160,
     spawnY: floorY - 64,
     platforms,
@@ -1676,7 +1701,7 @@ function buildBossLevel(meta: LevelMeta): LevelDef {
       x: arenaW - 280,
       y:
         meta.bossKind === 'goblin' || meta.bossKind === 'dragon' || meta.bossKind === 'zeus'
-          ? 250
+          ? 240
           : floorY - 120,
       arenaLeft: 60,
       arenaRight: arenaW - 60,
@@ -1692,42 +1717,8 @@ export function buildLevel(levelId: number): LevelDef {
     return buildBossLevel(meta);
   }
 
-  const world: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 =
-    meta.id <= 10
-      ? 1
-      : meta.id <= 20
-      ? 2
-      : meta.id <= 30
-      ? 3
-      : meta.id <= 40
-      ? 4
-      : meta.id <= 50
-      ? 5
-      : meta.id <= 60
-      ? 6
-      : meta.id <= 70
-      ? 7
-      : meta.id <= 80
-      ? 8
-      : 9;
-  const biome: BiomeId =
-    world === 1
-      ? 'city'
-      : world === 2
-      ? 'jungle'
-      : world === 3
-      ? 'snow'
-      : world === 4
-      ? 'desert'
-      : world === 5
-      ? 'jurassic'
-      : world === 6
-      ? 'aquatic'
-      : world === 7
-      ? 'volcano'
-      : world === 8
-      ? 'cloud'
-      : 'forest';
+  const { world, biome } = getWorldAndBiome(meta.id);
+  const pal = getBiomePalette(biome);
   const rand = createSeededRandom(
     meta.id * 97 +
       (world === 9
@@ -1756,447 +1747,544 @@ export function buildLevel(levelId: number): LevelDef {
   const checkpoints: Checkpoint[] = [];
   const enemies: Enemy[] = [];
 
-  const cityDecors: Platform['decor'][] = ['watertower', 'antenna', 'billboard', 'crane', 'none'];
-  const jungleDecors: Platform['decor'][] = ['vines', 'mushrooms', 'lantern', 'none'];
-  const snowDecors: Platform['decor'][] = ['pine', 'snowman', 'lampost', 'none'];
-  const desertDecors: Platform['decor'][] = ['cactus', 'obelisk', 'banner', 'none'];
-  const jurassicDecors: Platform['decor'][] = ['fern', 'volcano_rock', 'dino_egg', 'none'];
-  const aquaticDecors: Platform['decor'][] = ['coral', 'shell', 'seaweed', 'none'];
-  const volcanoDecors: Platform['decor'][] = ['obsidian_spire', 'volcano_vent', 'ember_pot', 'none'];
-  const cloudDecors: Platform['decor'][] = ['pillar', 'cloud_puff', 'lightning_rod', 'none'];
-  const forestDecors: Platform['decor'][] = ['glow_shroom', 'fairy_lantern', 'rune_stone', 'none'];
+  let uid = 0;
+  const nextId = (prefix: string) => `${prefix}-${uid++}`;
 
-  const basePlatKind: PlatformKind =
-    biome === 'city'
-      ? 'roof'
-      : biome === 'jungle'
-      ? 'ruin'
-      : biome === 'snow'
-      ? 'snowroof'
-      : biome === 'desert'
-      ? 'sandstone'
-      : biome === 'jurassic'
-      ? 'fossil'
-      : biome === 'aquatic'
-      ? 'coral'
-      : biome === 'volcano'
-      ? 'obsidian'
-      : biome === 'cloud'
-      ? 'cloud'
-      : 'mossy_wood';
-  const altPlatKind: PlatformKind =
-    biome === 'city'
-      ? 'steel'
-      : biome === 'jungle'
-      ? 'moss'
-      : biome === 'snow'
-      ? 'ice'
-      : biome === 'desert'
-      ? 'dune'
-      : biome === 'jurassic'
-      ? 'fern'
-      : biome === 'aquatic'
-      ? 'kelp'
-      : biome === 'volcano'
-      ? 'basalt'
-      : biome === 'cloud'
-      ? 'marble'
-      : 'mushroom_cap';
+  const pickDecor = () => pal.decors[Math.floor(rand() * pal.decors.length)];
+  const pickAnchorKind = () => (rand() < 0.5 ? pal.anchorKind : pal.anchorKindAlt);
 
-  // Starting safe rooftop / ruin / snowy roof / desert sandstone / fossil / coral / obsidian / cloud / forest ledge
-  let cursorX = 0;
-  let cursorY = 540;
-  platforms.push({
-    id: `p-start`,
-    x: 0,
-    y: cursorY,
-    w: 380,
-    h: 340,
-    kind: basePlatKind,
-    baseX: 0,
-    baseY: cursorY,
-    decor:
-      biome === 'city'
-        ? 'watertower'
-        : biome === 'jungle'
-        ? 'vines'
-        : biome === 'snow'
-        ? 'pine'
-        : biome === 'desert'
-        ? 'obelisk'
-        : biome === 'jurassic'
-        ? 'fern'
-        : biome === 'aquatic'
-        ? 'coral'
-        : biome === 'volcano'
-        ? 'obsidian_spire'
-        : biome === 'cloud'
-        ? 'pillar'
-        : 'glow_shroom',
-  });
-
-  // Gentle intro tokens
-  for (let i = 0; i < 3; i++) {
-    pickups.push({
-      id: `pk-start-${i}`,
-      x: 200 + i * 52,
-      y: cursorY - 48,
-      kind: 'token',
-      collected: false,
-      bobOffset: i * 0.7,
+  const addSolidBuilding = (
+    x: number,
+    y: number,
+    w: number,
+    decor: Platform['decor'] = pickDecor(),
+    kind: PlatformKind = pal.solidKind
+  ) => {
+    platforms.push({
+      id: nextId('ps'),
+      x: Math.round(x),
+      y: Math.round(y),
+      w: Math.round(w),
+      h: 480, // Extended to killY at the end so skyscrapers reach all the way down
+      kind,
+      baseX: Math.round(x),
+      baseY: Math.round(y),
+      decor,
     });
-  }
+  };
 
-  cursorX = 380;
+  const addLedge = (
+    x: number,
+    y: number,
+    w: number,
+    kind: PlatformKind = pal.ledgeKind,
+    decor: Platform['decor'] = 'none'
+  ) => {
+    platforms.push({
+      id: nextId('pl'),
+      x: Math.round(x),
+      y: Math.round(y),
+      w: Math.round(w),
+      h: 26, // <= 36 -> one-way pass-through from below for fluid vertical climbing!
+      kind,
+      baseX: Math.round(x),
+      baseY: Math.round(y),
+      decor,
+    });
+  };
+
+  const addMovingPlatform = (
+    x: number,
+    y: number,
+    w: number,
+    axis: 'x' | 'y',
+    range: number,
+    speed: number
+  ) => {
+    platforms.push({
+      id: nextId('pm'),
+      x: Math.round(x),
+      y: Math.round(y),
+      w: Math.round(w),
+      h: 26,
+      kind: 'moving',
+      moveAxis: axis,
+      moveRange: Math.round(range),
+      moveSpeed: speed,
+      movePhase: rand() * Math.PI * 2,
+      baseX: Math.round(x),
+      baseY: Math.round(y),
+      decor: 'none',
+    });
+  };
+
+  const addAnchor = (x: number, y: number) => {
+    anchors.push({
+      id: nextId('a'),
+      x: Math.round(x),
+      y: Math.round(y),
+      kind: pickAnchorKind(),
+    });
+  };
+
+  const addPickup = (x: number, y: number, kind: Pickup['kind'] = 'token') => {
+    pickups.push({
+      id: nextId('pk'),
+      x: Math.round(x),
+      y: Math.round(y),
+      kind,
+      collected: false,
+      bobOffset: rand() * 5.2,
+    });
+  };
+
+  const addGroundEnemy = (platX: number, platY: number, platW: number) => {
+    if (platW < 190) return;
+    const roll = rand();
+    let kindE: EnemyKind = 'thug';
+    if (world >= 2 && roll < 0.44) kindE = 'stalker';
+    else if (roll > 0.72) kindE = 'turret';
+    const ex = platX + platW * (0.45 + rand() * 0.2);
+    const ey = platY - (kindE === 'turret' ? 42 : kindE === 'stalker' ? 46 : 52);
+    enemies.push(makeEnemy(nextId('eng'), kindE, ex, ey, platX + 22, platX + platW - 56, meta.id));
+  };
+
+  const addDrone = (cx: number, cy: number, span: number) => {
+    enemies.push(makeEnemy(nextId('end'), 'drone', cx, cy, cx - span * 0.5, cx + span * 0.5, meta.id));
+  };
+
+  const addHazardStrip = (platX: number, platY: number, platW: number) => {
+    if (platW < 250) return;
+    const hw = Math.min(76, platW * 0.26);
+    hazards.push({
+      id: nextId('hz'),
+      x: Math.round(platX + platW * 0.5 - hw * 0.5),
+      y: Math.round(platY - 14),
+      w: Math.round(hw),
+      h: 16,
+      kind: pal.hazardKind(rand),
+      pulseOffset: rand() * 5,
+    });
+  };
+
+  // ==================== 1. STARTING MULTI-LEVEL ROOFTOP ====================
+  let cursorX = 0;
+  let cursorY = 560;
+  addSolidBuilding(0, cursorY, 400, pal.decors[0]);
+
+  // Immediate elevated terrace right above spawn so verticality is visible on frame 1!
+  addLedge(195, cursorY - 115, 165, pal.ledgeKind, pal.accentDecor);
+  addPickup(235, cursorY - 155, 'token');
+  addPickup(280, cursorY - 155, 'token');
+  addPickup(325, cursorY - 155, 'token');
+  addPickup(155, cursorY - 46, 'token');
+
+  cursorX = 400;
   const checkpointAt = Math.floor(meta.segments / 2);
+
+  // Macro vertical altitude envelope: levels climb high into the skyline (y = -240..80)
+  // and dive into deep valleys (y = 600..740) rather than staying flat!
+  const MIN_SKY_Y = -230;
+  const MAX_VALLEY_Y = 710;
+
+  type SetPiece =
+    | 'tower_climb'
+    | 'vertical_shaft'
+    | 'split_tiers'
+    | 'sky_drop'
+    | 'elevated_bridges'
+    | 'checkpoint_plaza';
+
+  let lastPiece: SetPiece | null = null;
 
   for (let i = 0; i < meta.segments; i++) {
     const isCheckpointSeg = i === checkpointAt;
-    const baseGap = 115 + rand() * 95;
-    const gap = Math.round(
-      Math.max(88, Math.min(280, baseGap * meta.gapScale + (meta.swingHeavy && i % 2 === 1 ? 55 : 0)))
-    );
 
-    const deltaY = Math.round((rand() - 0.48) * 185 * meta.verticality);
-    const nextY = Math.max(300, Math.min(620, cursorY + deltaY));
-    const width = isCheckpointSeg
-      ? 360
-      : Math.round(210 + rand() * 210);
-
-    const nextX = cursorX + gap;
-
-    // Guarantee overhead swing anchor for wider gaps or swing-heavy levels
-    if (gap > 140 || (meta.swingHeavy && rand() < 0.65)) {
-      const anchorX = cursorX + gap * 0.5;
-      const anchorY = Math.min(cursorY, nextY) - 185 - rand() * 55;
-      anchors.push({
-        id: `a-${i}`,
-        x: anchorX,
-        y: Math.max(120, anchorY),
-        kind:
-          biome === 'city'
-            ? rand() < 0.5
-              ? 'lamp'
-              : 'beam'
-            : biome === 'jungle'
-            ? 'vine'
-            : biome === 'snow'
-            ? 'icicle'
-            : biome === 'desert'
-            ? 'banner'
-            : biome === 'jurassic'
-            ? 'branch'
-            : biome === 'aquatic'
-            ? 'buoy'
-            : biome === 'volcano'
-            ? 'chain'
-            : biome === 'cloud'
-            ? 'thunder_ring'
-            : 'magic_vine',
-      });
-
-      // Arc of tokens beneath the swing
-      pickups.push({
-        id: `pk-arc-${i}`,
-        x: anchorX,
-        y: Math.min(cursorY, nextY) - 55,
-        kind: 'token',
-        collected: false,
-        bobOffset: rand() * 4,
-      });
-    }
-
-    // Platform type
-    let kind: PlatformKind = basePlatKind;
-    let moveAxis: 'x' | 'y' | undefined;
-    let moveRange: number | undefined;
-    let moveSpeed: number | undefined;
-
-    if (!isCheckpointSeg && i > 0) {
-      const r = rand();
-      if (r < meta.movingRatio) {
-        kind = 'moving';
-        moveAxis = rand() < 0.55 ? 'x' : 'y';
-        moveRange = moveAxis === 'x' ? 46 + Math.round(rand() * 34) : 48 + Math.round(rand() * 42);
-        moveSpeed = 1.05 + rand() * 0.65 + (world >= 2 ? 0.25 : 0);
-      } else if (r < meta.movingRatio + meta.crumbleRatio) {
-        kind = 'crumble';
-      } else if (biome === 'jungle' && rand() < 0.45) {
-        kind = 'moss';
-      } else if (biome === 'snow' && rand() < 0.48) {
-        kind = 'ice';
-      } else if (biome === 'desert' && rand() < 0.42) {
-        kind = 'dune';
-      } else if (biome === 'jurassic' && rand() < 0.45) {
-        kind = 'fern';
-      } else if (biome === 'aquatic' && rand() < 0.46) {
-        kind = 'kelp';
-      } else if (biome === 'volcano' && rand() < 0.46) {
-        kind = 'basalt';
-      } else if (biome === 'cloud' && rand() < 0.46) {
-        kind = 'marble';
-      } else if (biome === 'forest' && rand() < 0.48) {
-        kind = 'mushroom_cap';
-      } else if (biome === 'city' && rand() < 0.3) {
-        kind = 'steel';
-      }
-    }
-
-    const platHeight = kind === 'moving' || kind === 'crumble' ? 30 : 380;
-    const decors =
-      biome === 'city'
-        ? cityDecors
-        : biome === 'jungle'
-        ? jungleDecors
-        : biome === 'snow'
-        ? snowDecors
-        : biome === 'desert'
-        ? desertDecors
-        : biome === 'jurassic'
-        ? jurassicDecors
-        : biome === 'aquatic'
-        ? aquaticDecors
-        : biome === 'volcano'
-        ? volcanoDecors
-        : biome === 'cloud'
-        ? cloudDecors
-        : forestDecors;
-    const decor = isCheckpointSeg
-      ? biome === 'city'
-        ? 'billboard'
-        : biome === 'jungle'
-        ? 'lantern'
-        : biome === 'snow'
-        ? 'lampost'
-        : biome === 'desert'
-        ? 'banner'
-        : biome === 'jurassic'
-        ? 'dino_egg'
-        : biome === 'aquatic'
-        ? 'shell'
-        : biome === 'volcano'
-        ? 'ember_pot'
-        : biome === 'cloud'
-        ? 'cloud_puff'
-        : 'fairy_lantern'
-      : kind === 'roof' ||
-        kind === 'ruin' ||
-        kind === 'snowroof' ||
-        kind === 'sandstone' ||
-        kind === 'fossil' ||
-        kind === 'coral' ||
-        kind === 'obsidian' ||
-        kind === 'cloud' ||
-        kind === 'mossy_wood'
-      ? decors[Math.floor(rand() * decors.length)]
-      : 'none';
-
-    platforms.push({
-      id: `p-${i}`,
-      x: nextX,
-      y: nextY,
-      w: kind === 'moving' ? Math.max(150, Math.min(200, width)) : width,
-      h: platHeight,
-      kind,
-      moveAxis,
-      moveRange,
-      moveSpeed,
-      movePhase: rand() * Math.PI * 2,
-      baseX: nextX,
-      baseY: nextY,
-      decor,
-    });
-
-    const actualW = kind === 'moving' ? Math.max(150, Math.min(200, width)) : width;
-
-    // Optional upper bonus platform with extra collectibles or health
-    if (!isCheckpointSeg && i % 2 === 1 && rand() < 0.62) {
-      const bonusW = 140 + Math.round(rand() * 70);
-      const bonusX = nextX + Math.max(10, (actualW - bonusW) * 0.5);
-      const bonusY = nextY - 145;
-      platforms.push({
-        id: `p-up-${i}`,
-        x: bonusX,
-        y: bonusY,
-        w: bonusW,
-        h: 24,
-        kind: altPlatKind,
-        baseX: bonusX,
-        baseY: bonusY,
-        decor:
-          biome === 'jungle'
-            ? 'mushrooms'
-            : biome === 'snow'
-            ? 'snowman'
-            : biome === 'desert'
-            ? 'cactus'
-            : biome === 'jurassic'
-            ? 'fern'
-            : biome === 'aquatic'
-            ? 'seaweed'
-            : biome === 'volcano'
-            ? 'volcano_vent'
-            : biome === 'cloud'
-            ? 'lightning_rod'
-            : biome === 'forest'
-            ? 'glow_shroom'
-            : 'none',
-      });
-      pickups.push({
-        id: `pk-up-${i}`,
-        x: bonusX + bonusW * 0.5,
-        y: bonusY - 40,
-        kind: rand() < 0.35 ? 'health' : rand() < 0.6 ? 'web' : 'token',
-        collected: false,
-        bobOffset: rand() * 5,
-      });
-    }
-
-    // Tokens on main platform
-    const tokenCount = isCheckpointSeg ? 2 : 1 + Math.floor(rand() * 2);
-    for (let t = 0; t < tokenCount; t++) {
-      pickups.push({
-        id: `pk-${i}-${t}`,
-        x: nextX + 46 + ((actualW - 92) * (t + 0.5)) / tokenCount,
-        y: nextY - 42,
-        kind: 'token',
-        collected: false,
-        bobOffset: (i + t) * 0.8,
-      });
-    }
-
-    // Checkpoint in the middle of the level
+    // Choose architectural set-piece based on current elevation & variety
+    let piece: SetPiece;
     if (isCheckpointSeg) {
-      checkpoints.push({
-        id: `cp-${i}`,
-        x: nextX + actualW * 0.5,
-        y: nextY,
-        activated: false,
-      });
-      pickups.push({
-        id: `pk-cp-h`,
-        x: nextX + actualW * 0.5 + 58,
-        y: nextY - 42,
-        kind: 'health',
-        collected: false,
-        bobOffset: 0.5,
-      });
-    } else if (kind !== 'moving' && kind !== 'crumble' && actualW >= 240 && rand() < meta.hazardRatio) {
-      // Hazard strip leaving plenty of jumpable safe space on both sides
-      const hw = Math.min(72, actualW * 0.28);
-      hazards.push({
-        id: `hz-${i}`,
-        x: nextX + actualW * 0.5 - hw * 0.5,
-        y: nextY - 14,
-        w: hw,
-        h: 16,
-        kind:
-          biome === 'city'
-            ? 'electric'
-            : biome === 'jungle'
-            ? rand() < 0.5
-              ? 'thorns'
-              : 'acid'
-            : biome === 'snow'
-            ? 'icicles'
-            : biome === 'desert'
-            ? 'spikes'
-            : biome === 'jurassic'
-            ? 'lava'
-            : biome === 'aquatic'
-            ? 'jellyfish'
-            : biome === 'volcano'
-            ? 'lava'
-            : biome === 'cloud'
-            ? 'lightning_arc'
-            : 'bramble',
-        pulseOffset: rand() * 5,
-      });
+      piece = 'checkpoint_plaza';
+    } else if (i === 0) {
+      // Open every level immediately with a bold vertical structure!
+      piece = meta.id % 2 === 1 ? 'tower_climb' : 'split_tiers';
+    } else if (cursorY <= 40) {
+      // High in the skyline -> thrilling sky dive or multi-tier high bridge
+      piece = rand() < 0.7 ? 'sky_drop' : 'split_tiers';
+    } else if (cursorY >= 570) {
+      // Deep in a valley -> big vertical ascent!
+      const r = rand();
+      piece = r < 0.48 ? 'tower_climb' : r < 0.8 ? 'vertical_shaft' : 'elevated_bridges';
+    } else {
+      // Mid altitude -> rich mix of vertical climbs, shafts, multi-tier hubs, bridges & drops
+      const pool: SetPiece[] = [
+        'tower_climb',
+        'split_tiers',
+        'vertical_shaft',
+        'sky_drop',
+        'elevated_bridges',
+      ].filter((p) => p !== lastPiece) as SetPiece[];
+      piece = pool[Math.floor(rand() * pool.length)];
+    }
+    lastPiece = piece;
+
+    // ==================== SET-PIECE A: TOWER CLIMB (+220 to +330 px ascent) ====================
+    if (piece === 'tower_climb') {
+      const approachGap = Math.round(92 + rand() * 48);
+      const climbSteps = cursorY > 220 ? (rand() < 0.55 ? 3 : 2) : 2;
+      const stepH = Math.round(96 + rand() * 18); // Always <= 114 px -> crisp single/double jump!
+      const totalClimb = climbSteps * stepH;
+      const topY = Math.max(MIN_SKY_Y, cursorY - totalClimb);
+      const actualClimb = cursorY - topY;
+
+      // Base courtyard / scaffolding foot
+      const footX = cursorX + approachGap;
+      const footW = 240;
+      addSolidBuilding(footX, cursorY, footW, 'none');
+
+      // Rising skyscraper / cliff tower right behind the courtyard
+      const towerX = footX + footW - 18;
+      const towerW = Math.round(270 + rand() * 130);
+      addSolidBuilding(towerX, topY, towerW, pickDecor());
+
+      // Staggered zigzag balconies climbing up the side of the tower (one-way pass-through)
+      for (let s = 1; s <= climbSteps; s++) {
+        const ly = cursorY - Math.round((actualClimb * s) / (climbSteps + 0.15));
+        const isLeft = s % 2 === 1;
+        const lx = isLeft ? footX + 18 : footX + 102;
+        const lw = 122;
+        addLedge(lx, ly, lw, pal.ledgeKind, s === climbSteps ? pal.accentDecor : 'none');
+        addPickup(lx + lw * 0.5, ly - 38, 'token');
+      }
+
+      // High overhead swing anchor so Spider-Man can also sling straight to the roof!
+      addAnchor(footX + footW * 0.55, topY - 125);
+      addPickup(footX + footW * 0.72, topY - 45, 'token');
+
+      // Optional penthouse upper perch above the tower roof
+      if (rand() < 0.65) {
+        const perchW = 145;
+        const perchX = towerX + (towerW - perchW) * 0.5;
+        const perchY = topY - 118;
+        addLedge(perchX, perchY, perchW, pal.ledgeKind, pal.accentDecor);
+        addPickup(perchX + perchW * 0.5, perchY - 38, rand() < 0.45 ? 'health' : 'web');
+      }
+
+      // Enemies on foot and summit
+      if (rand() < meta.enemyDensity * 0.75) {
+        addGroundEnemy(towerX, topY, towerW);
+      }
+      if (rand() < meta.enemyDensity * 0.55) {
+        addDrone(towerX + towerW * 0.4, topY - 125, 220);
+      }
+      if (rand() < meta.hazardRatio * 0.75) {
+        addHazardStrip(towerX, topY, towerW);
+      }
+
+      cursorX = towerX + towerW;
+      cursorY = topY;
+      continue;
     }
 
-    // Enemies
-    if (!isCheckpointSeg) {
-      const shouldSpawnGround = actualW >= 220 && rand() < meta.enemyDensity * 0.72;
-      if (shouldSpawnGround) {
-        const roll = rand();
-        let kindE: EnemyKind = 'thug';
-        if (world >= 2 && roll < 0.45) kindE = 'stalker';
-        else if (roll > 0.72) kindE = 'turret';
+    // ==================== SET-PIECE B: VERTICAL WALL-JUMP CHIMNEY / SHAFT ====================
+    if (piece === 'vertical_shaft') {
+      const entryGap = Math.round(128 + rand() * 34);
+      const climbH = Math.round(250 + rand() * 95);
+      const topY = Math.max(MIN_SKY_Y, cursorY - climbH);
+      const realClimb = cursorY - topY;
+      const shaftGap = 210; // Ideal Spider-Man wall-jump width!
 
-        const ex = nextX + actualW * 0.55;
-        const ey = nextY - (kindE === 'turret' ? 42 : kindE === 'stalker' ? 46 : 52);
-        enemies.push(makeEnemy(`en-g-${i}`, kindE, ex, ey, nextX + 26, nextX + actualW - 60, meta.id));
+      // Solid shaft floor so you never fall out while learning the climb
+      const floorStartX = cursorX + entryGap;
+      const shaftFloorW = shaftGap + 150;
+      addSolidBuilding(floorStartX, cursorY + 18, shaftFloorW, 'none');
+
+      // Left overhead chimney wall (leaves a generous 120 px doorway at the bottom to enter!)
+      const leftWallX = floorStartX + 18;
+      const leftWallW = 54;
+      const leftWallBottom = cursorY - 102;
+      const leftWallTop = topY + 26;
+      if (leftWallBottom - leftWallTop >= 85) {
+        platforms.push({
+          id: nextId('pw'),
+          x: Math.round(leftWallX),
+          y: Math.round(leftWallTop),
+          w: leftWallW,
+          h: Math.round(leftWallBottom - leftWallTop),
+          kind: biome === 'city' ? 'steel' : pal.solidKind,
+          baseX: Math.round(leftWallX),
+          baseY: Math.round(leftWallTop),
+          decor: 'none',
+        });
+      }
+
+      // Right rising tower (forms the right wall of the chimney + high exit rooftop!)
+      const rightTowerX = leftWallX + leftWallW + shaftGap;
+      const rightTowerW = Math.round(250 + rand() * 110);
+      addSolidBuilding(rightTowerX, topY, rightTowerW, pickDecor());
+
+      // Alternating inner one-way ledges + vertical climb tokens inside the shaft
+      const ledgeSteps = Math.max(2, Math.ceil(realClimb / 102));
+      for (let s = 1; s <= ledgeSteps; s++) {
+        const ly = cursorY - Math.round((realClimb * s) / (ledgeSteps + 0.15));
+        const onRight = s % 2 === 1;
+        const lw = 96;
+        const lx = onRight ? rightTowerX - lw - 4 : leftWallX + leftWallW + 4;
+        addLedge(lx, ly, lw, pal.ledgeKind);
+        addPickup(lx + lw * 0.5, ly - 36, 'token');
+      }
+
+      // Optional vertical elevator centered cleanly in the entry gap for effortless alternate climb
+      addMovingPlatform(
+        cursorX + Math.round((entryGap - 96) * 0.5),
+        (cursorY + topY) * 0.5 + 10,
+        96,
+        'y',
+        Math.min(130, realClimb * 0.45),
+        1.15 + world * 0.06
+      );
+
+      // Overhead swing anchor right above the shaft summit for stylish Spider-Man exit!
+      addAnchor(rightTowerX - shaftGap * 0.45, topY - 135);
+      addPickup(rightTowerX + 64, topY - 46, 'token');
+
+      if (rand() < meta.enemyDensity * 0.72) {
+        addGroundEnemy(rightTowerX, topY, rightTowerW);
+      }
+      if (rand() < meta.enemyDensity * 0.5) {
+        addDrone(rightTowerX + rightTowerW * 0.5, topY - 120, 200);
+      }
+
+      cursorX = rightTowerX + rightTowerW;
+      cursorY = topY;
+      continue;
+    }
+
+    // ==================== SET-PIECE C: 3-TIER SPLIT PATH (HIGH / MID / LOW) ====================
+    if (piece === 'split_tiers') {
+      const gapIn = Math.round(105 + rand() * 55);
+      const startX = cursorX + gapIn;
+      const spanW = Math.round(620 + rand() * 140);
+
+      const lowY = Math.min(MAX_VALLEY_Y, cursorY + Math.round(105 + rand() * 35));
+      const midY = cursorY - 10;
+      const highY = Math.max(MIN_SKY_Y, cursorY - Math.round(145 + rand() * 30));
+
+      // Anchor over entry gap for players aiming straight for the High Route
+      addAnchor(cursorX + gapIn * 0.5, highY - 105);
+
+      // TIER 1 (LOW): Continuous solid street/canyon floor underneath (no cheap bottomless pit!)
+      addSolidBuilding(startX, lowY, spanW, pickDecor());
+      if (rand() < meta.hazardRatio * 0.85) {
+        addHazardStrip(startX + 40, lowY, spanW - 140);
+      }
+      if (rand() < meta.enemyDensity * 0.8) {
+        addGroundEnemy(startX + 20, lowY, spanW - 130);
+      }
+      addPickup(startX + spanW * 0.35, lowY - 42, 'token');
+      addPickup(startX + spanW * 0.6, lowY - 42, 'token');
+
+      // TIER 2 (MID): Two elevated one-way walkways + middle bridge
+      const midW1 = Math.round(spanW * 0.34);
+      const midW2 = Math.round(spanW * 0.34);
+      addLedge(startX + 18, midY, midW1, pal.ledgeKind, pal.accentDecor);
+      addLedge(startX + spanW - midW2 - 18, midY - 18, midW2, pal.ledgeKind);
+      addPickup(startX + 18 + midW1 * 0.5, midY - 40, 'token');
+      if (rand() < meta.enemyDensity * 0.7) {
+        addGroundEnemy(startX + spanW - midW2 - 18, midY - 18, midW2);
+      }
+
+      // TIER 3 (HIGH SKYLINE): High aerial balconies + overhead swing anchor + bonus reward!
+      const hiW1 = 155;
+      const hiW2 = 165;
+      const hiX1 = startX + 75;
+      const hiX2 = startX + spanW - hiW2 - 65;
+      addLedge(hiX1, highY, hiW1, pal.ledgeKind);
+      addLedge(hiX2, highY - 22, hiW2, pal.ledgeKind, pal.accentDecor);
+      addAnchor(startX + spanW * 0.5, highY - 155);
+      addPickup(hiX1 + hiW1 * 0.5, highY - 42, 'token');
+      addPickup(startX + spanW * 0.5, highY - 45, 'token');
+      addPickup(hiX2 + hiW2 * 0.5, highY - 62, rand() < 0.45 ? 'health' : 'web');
+
+      // Vertical elevator at the far right connecting Low -> Mid -> High seamlessly!
+      const liftY = Math.round((lowY + highY) * 0.5);
+      const liftRange = Math.max(60, Math.round((lowY - highY) * 0.44));
+      addMovingPlatform(startX + spanW + 24, liftY, 118, 'y', liftRange, 1.2 + world * 0.05);
+
+      if (rand() < meta.enemyDensity * 0.6) {
+        addDrone(startX + spanW * 0.5, midY - 85, 260);
+      }
+
+      // Next section continues from either the mid or high elevation!
+      cursorX = startX + spanW + 150;
+      cursorY = rand() < 0.55 ? midY - 18 : highY - 12;
+      continue;
+    }
+
+    // ==================== SET-PIECE D: SKY-DIVE & WEB-SWING CASCADE (Descent) ====================
+    if (piece === 'sky_drop') {
+      const steps = 3;
+      const stepDrop = Math.round(92 + rand() * 34);
+      let sx = cursorX;
+      let sy = cursorY;
+
+      // High optional "Spider-Swing Express" perch for players who stay aloft!
+      const expressX = sx + 280;
+      const expressY = Math.max(MIN_SKY_Y, sy - 65);
+      addLedge(expressX, expressY, 155, pal.ledgeKind, pal.accentDecor);
+      addAnchor(sx + 165, expressY - 130);
+      addAnchor(expressX + 210, expressY - 110);
+      addPickup(expressX + 78, expressY - 40, rand() < 0.5 ? 'web' : 'health');
+
+      for (let d = 0; d < steps; d++) {
+        const g = Math.round(115 + rand() * 55);
+        const w = Math.round(180 + rand() * 85);
+        const ny = Math.min(MAX_VALLEY_Y, sy + stepDrop);
+        const nx = sx + g;
+
+        // Alternate solid rooftops and thin aerial decks on the way down
+        if (d === steps - 1 || d === 0) {
+          addSolidBuilding(nx, ny, w, d === steps - 1 ? pickDecor() : 'none');
+        } else {
+          addLedge(nx, ny, w, rand() < meta.crumbleRatio ? 'crumble' : pal.ledgeKind);
+        }
+
+        // Cascading token diagonal arc while diving!
+        addPickup(sx + g * 0.5, sy + stepDrop * 0.35 - 38, 'token');
+        addPickup(nx + w * 0.5, ny - 42, 'token');
+
+        if (d === 1) {
+          addAnchor(nx + w * 0.5, ny - 210);
+        }
+        if (d === steps - 1 && rand() < meta.enemyDensity * 0.78) {
+          addGroundEnemy(nx, ny, w);
+        }
+
+        sx = nx + w;
+        sy = ny;
       }
 
       if (rand() < meta.enemyDensity * 0.55) {
-        const dx = nextX + actualW * 0.4;
-        const dy = nextY - 135 - rand() * 65;
-        enemies.push(makeEnemy(`en-d-${i}`, 'drone', dx, dy, nextX - 60, nextX + actualW + 60, meta.id));
+        addDrone(sx - 240, sy - 150, 240);
       }
+
+      cursorX = sx;
+      cursorY = sy;
+      continue;
     }
 
-    cursorX = nextX + actualW;
-    cursorY = nextY;
+    // ==================== SET-PIECE E: CHECKPOINT DOUBLE-DECK PLAZA ====================
+    if (piece === 'checkpoint_plaza') {
+      const gap = Math.round(110 + rand() * 45);
+      const px = cursorX + gap;
+      const py = Math.max(120, Math.min(540, cursorY - Math.round((rand() - 0.5) * 90)));
+      const pw = 380;
+
+      addAnchor(cursorX + gap * 0.5, Math.min(cursorY, py) - 165);
+      addSolidBuilding(px, py, pw, pal.checkpointDecor);
+
+      // Upper observation balcony above the checkpoint!
+      const deckW = 190;
+      const deckX = px + (pw - deckW) * 0.5;
+      const deckY = py - 125;
+      addLedge(deckX, deckY, deckW, pal.ledgeKind, pal.accentDecor);
+      addPickup(deckX + 55, deckY - 38, 'token');
+      addPickup(deckX + deckW - 55, deckY - 38, 'web');
+
+      checkpoints.push({
+        id: `cp-${i}`,
+        x: px + pw * 0.5,
+        y: py,
+        activated: false,
+      });
+      addPickup(px + pw * 0.5 + 70, py - 42, 'health');
+      addPickup(px + 68, py - 42, 'token');
+
+      cursorX = px + pw;
+      cursorY = py;
+      continue;
+    }
+
+    // ==================== SET-PIECE F: ELEVATED BRIDGES & VERTICAL LIFTS ====================
+    {
+      const gap1 = Math.round(110 + rand() * 55);
+      const liftX = cursorX + gap1;
+      const deltaClimb = Math.round((rand() < 0.6 ? -1 : 1) * (110 + rand() * 90));
+      const targetY = Math.max(MIN_SKY_Y + 40, Math.min(MAX_VALLEY_Y - 60, cursorY + deltaClimb));
+
+      // Vertical elevator bridging the altitude change
+      const midLiftY = Math.round((cursorY + targetY) * 0.5);
+      const liftRange = Math.max(58, Math.min(125, Math.abs(targetY - cursorY) * 0.52 + 28));
+      addMovingPlatform(liftX, midLiftY, 138, 'y', liftRange, 1.15 + rand() * 0.45 + world * 0.05);
+      addAnchor(liftX + 68, Math.min(cursorY, targetY) - 165);
+      addPickup(liftX + 68, midLiftY - liftRange - 36, 'token');
+
+      // Lower safety / risk alley beneath the chasm with bonus tokens
+      const underY = Math.min(MAX_VALLEY_Y, Math.max(cursorY, targetY) + 125);
+      addLedge(liftX - 20, underY, 195, rand() < meta.crumbleRatio ? 'crumble' : pal.ledgeKind);
+      addPickup(liftX + 75, underY - 38, 'token');
+
+      // Elevated destination rooftop + stacked upper balcony
+      const landGap = Math.round(105 + rand() * 45);
+      const landX = liftX + 138 + landGap;
+      const landW = Math.round(250 + rand() * 115);
+      addSolidBuilding(landX, targetY, landW, pickDecor());
+      addPickup(landX + landW * 0.35, targetY - 42, 'token');
+
+      const topDeckW = 145;
+      const topDeckX = landX + (landW - topDeckW) * 0.5;
+      const topDeckY = targetY - 124;
+      addLedge(topDeckX, topDeckY, topDeckW, pal.ledgeKind, pal.accentDecor);
+      addPickup(topDeckX + topDeckW * 0.5, topDeckY - 38, rand() < 0.4 ? 'health' : 'token');
+
+      if (rand() < meta.enemyDensity * 0.78) {
+        addGroundEnemy(landX, targetY, landW);
+      }
+      if (rand() < meta.enemyDensity * 0.55) {
+        addDrone(landX + landW * 0.5, topDeckY - 95, 220);
+      }
+      if (rand() < meta.hazardRatio * 0.8) {
+        addHazardStrip(landX, targetY, landW);
+      }
+
+      cursorX = landX + landW;
+      cursorY = targetY;
+    }
   }
 
-  // Final exit platform
-  const exitGap = 135;
-  const exitX = cursorX + exitGap;
-  const exitY = Math.max(320, Math.min(560, cursorY - 10));
-  const exitW = 360;
+  // ==================== FINAL CLIMACTIC ELEVATED EXIT TOWER ====================
+  const exitGap = 125;
+  const exitRise = 110;
+  const exitX = cursorX + exitGap + 95;
+  const exitY = Math.max(MIN_SKY_Y + 40, Math.min(540, cursorY - exitRise));
+  const exitW = 370;
 
-  anchors.push({
-    id: 'a-exit',
-    x: cursorX + exitGap * 0.5,
-    y: Math.max(120, exitY - 175),
-    kind:
-      biome === 'city'
-        ? 'lamp'
-        : biome === 'jungle'
-        ? 'vine'
-        : biome === 'snow'
-        ? 'icicle'
-        : biome === 'desert'
-        ? 'banner'
-        : biome === 'jurassic'
-        ? 'branch'
-        : biome === 'aquatic'
-        ? 'buoy'
-        : biome === 'volcano'
-        ? 'chain'
-        : biome === 'cloud'
-        ? 'thunder_ring'
-        : 'magic_vine',
-  });
+  // Stepping balcony + heroic final swing anchor up to the Victory Tower
+  addLedge(cursorX + 60, (cursorY + exitY) * 0.5 + 10, 120, pal.ledgeKind);
+  addAnchor(cursorX + exitGap * 0.75, exitY - 145);
+  addPickup(cursorX + 120, (cursorY + exitY) * 0.5 - 32, 'token');
+  addSolidBuilding(exitX, exitY, exitW, pal.decors[0]);
 
-  platforms.push({
-    id: 'p-exit',
-    x: exitX,
-    y: exitY,
-    w: exitW,
-    h: 380,
-    kind: basePlatKind,
-    baseX: exitX,
-    baseY: exitY,
-    decor:
-      biome === 'city'
-        ? 'antenna'
-        : biome === 'jungle'
-        ? 'vines'
-        : biome === 'snow'
-        ? 'pine'
-        : biome === 'desert'
-        ? 'obelisk'
-        : biome === 'jurassic'
-        ? 'volcano_rock'
-        : biome === 'aquatic'
-        ? 'coral'
-        : biome === 'volcano'
-        ? 'obsidian_spire'
-        : biome === 'cloud'
-        ? 'pillar'
-        : 'rune_stone',
-  });
+  // ==================== COMPUTE DYNAMIC VERTICAL BOUNDS & GROUND ALL TOWERS ====================
+  let minYFound = 460;
+  let maxYFound = 640;
+  for (const p of platforms) {
+    if (p.y < minYFound) minYFound = p.y;
+    if (p.y > maxYFound) maxYFound = p.y;
+  }
+  for (const a of anchors) {
+    if (a.y < minYFound) minYFound = a.y;
+  }
+
+  const levelHeight = Math.max(880, Math.round(maxYFound + 260));
+  const killY = Math.max(1020, Math.round(maxYFound + 320));
+  const minY = Math.min(-180, Math.round(minYFound - 190));
+
+  // Stretch every solid building/tower downward so it visually reaches deep below killY!
+  for (const p of platforms) {
+    if (p.h >= 200) {
+      p.h = Math.max(p.h, killY - p.y + 140);
+    }
+  }
 
   const totalTokens = pickups.filter((p) => p.kind === 'token').length;
 
@@ -2208,10 +2296,11 @@ export function buildLevel(levelId: number): LevelDef {
     subtitle: meta.subtitle,
     isBoss: false,
     width: exitX + exitW,
-    height: 820,
-    killY: 980,
-    spawnX: 110,
-    spawnY: 460,
+    height: levelHeight,
+    minY,
+    killY,
+    spawnX: 95,
+    spawnY: 480,
     platforms,
     anchors,
     hazards,
@@ -2225,7 +2314,8 @@ export function buildLevel(levelId: number): LevelDef {
       h: 118,
       active: true,
     },
-    parTime: meta.parTime,
+    parTime: Math.round(meta.parTime * 1.2),
     totalTokens,
   };
 }
+

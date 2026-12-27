@@ -261,6 +261,7 @@ export interface LevelDef {
   bossKind?: BossKind;
   width: number;
   height: number;
+  minY?: number;
   killY: number;
   spawnX: number;
   spawnY: number;
